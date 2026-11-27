@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student login | Involve College</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/college.css"><script src="assets/college.js"></script></head>
+<body><div class="wrap">
+<div class="nav"><a class="logo" href="index.html"><i>IC</i>Involve College</a><nav><a href="exams.html">Exams &amp; syllabus</a><a href="admin.html">College coordinators</a></nav></div>
+<div class="grid g2" style="align-items:start">
+ <div class="card">
+  <div class="kick">Step 1</div><h2>Your college login</h2>
+  <p class="muted">Your college gives you a college code. Use your own roll number so your reports stay yours.</p>
+  <label>College code</label><input id="code" placeholder="For example KAR-PU-1234" autocomplete="off">
+  <label>Roll number</label><input id="roll" placeholder="Your PU / school roll number" autocomplete="off">
+  <label>Full name</label><input id="name" placeholder="As on your hall ticket">
+  <p><button class="btn green" id="check">Continue</button></p><div class="err" id="e1"></div>
+ </div>
+ <div class="card hidden" id="step2" style="display:none">
+  <div class="kick">Step 2</div><h2>Pick your mock</h2>
+  <p class="muted" id="college"></p>
+  <label>Exam</label><select id="exam"></select>
+  <label>Mock</label><select id="mock"></select>
+  <label>Paper / session</label><select id="paper"></select>
+  <p class="muted" id="pinfo" style="font-size:14px"></p>
+  <p><button class="btn green" id="startb">Go to instructions</button></p><div class="err" id="e2"></div>
+  <div id="mine"></div>
+ </div>
+</div>
+<footer>Involve College is part of Involve Resume. One Involve ID links your mock reports to your Involve Resume profile.</footer>
+</div>
+<script>
+(function(){
+const $=(id)=>document.getElementById(id); let CAT=null, acc=null;
+$('code').value = IC.store.get('code') || ''; $('roll').value = IC.store.get('roll') || ''; $('name').value = IC.store.get('name') || '';
+$('check').onclick = async () => {
+  $('e1').textContent=''; const code=$('code').value.trim().toUpperCase();
+  if(!code||!$('roll').value.trim()){ $('e1').textContent='Enter your college code and roll number.'; return; }
+  try { acc = await IC.api('check',{code}); CAT = await IC.api('catalogue'); } catch(e){ $('e1').textContent=e.message; return; }
+  IC.store.set('code',code); IC.store.set('roll',$('roll').value.trim().toUpperCase()); IC.store.set('name',$('name').value.trim());
+  $('college').textContent = 'Signed in for ' + acc.college + (acc.city?(', '+acc.city):'');
+  const ready = CAT.ready.filter((r)=>Number(r.verified)>0);
+  const exams = CAT.exams.filter((x)=>(!acc.exams||!acc.exams.length||acc.exams.includes(x.id)) && ready.some((r)=>r.exam_id===x.id));
+  $('exam').innerHTML = exams.map((x)=>'<option value="'+x.id+'">'+IC.esc(x.name)+'</option>').join('') || '<option value="">No mocks are ready yet</option>';
+  $('step2').style.display='block'; fill();
+};
+function papersReady(ex, m){
+  const x = CAT.exams.find((e)=>e.id===ex); if(!x) return [];
+  return (x.pattern.papers||[]).map((p)=>{ const need=p.sections.reduce((a,s)=>a+s.parts.reduce((b,pt)=>b+pt.count,0),0); const r=CAT.ready.find((r)=>r.exam_id===ex&&Number(r.mock)===m&&r.paper===p.id); return {p,need,have:r?Number(r.verified):0}; });
+}
+function fill(){
+  const ex=$('exam').value; const mocks=[...new Set(CAT.ready.filter((r)=>r.exam_id===ex).map((r)=>Number(r.mock)))].sort();
+  $('mock').innerHTML = mocks.map((m)=>'<option value="'+m+'">Full mock '+m+'</option>').join(''); fillP();
+}
+function fillP(){
+  const ex=$('exam').value, m=Number($('mock').value); const ps=papersReady(ex,m);
+  $('paper').innerHTML = ps.map((x)=>'<option value="'+x.p.id+'"'+(x.have<x.need?' disabled':'')+'>'+IC.esc(x.p.label)+' ('+x.p.minutes+' min)'+(x.have<x.need?' : being prepared':'')+'</option>').join('');
+  const opt=[...$('paper').options].find((o)=>!o.disabled); if(opt) $('paper').value=opt.value;
+  const x=CAT.exams.find((e)=>e.id===ex); $('pinfo').textContent = x ? ((x.mode==='omr'?'Pen-and-paper exam: this mock uses an on-screen OMR sheet. ':'Computer-based test: this mock uses the same candidate screen layout. ') + (x.pattern.note||'')) : '';
+}
+$('exam').onchange=fill; $('mock').onchange=fillP;
+$('startb').onclick = async () => {
+  $('e2').textContent=''; const ex=$('exam').value, mock=Number($('mock').value), paper=$('paper').value; const code=IC.store.get('code');
+  const x=CAT.exams.find((e)=>e.id===ex); const p=(x.pattern.papers||[]).find((pp)=>pp.id===paper);
+  try {
+    const r = await IC.api('start',{code,exam:ex,mock,paper,roll:IC.store.get('roll'),name:IC.store.get('name')});
+    IC.store.set('attempt_'+r.attempt,{exam:{id:x.id,name:x.name,ui:x.ui},paperLabel:p.label,minutes:p.minutes,sections:p.sections,note:x.pattern.note||null});
+    location.href='exam.html?a='+r.attempt;
+  } catch(e){ if(e.data&&e.data.done&&e.data.attempt){ location.href='report.html?a='+e.data.attempt; return; } $('e2').textContent=e.message; }
+};
+})();
+</script></body></html>

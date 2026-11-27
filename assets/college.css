@@ -1,0 +1,38 @@
+/* Involve College: Fluz tokens shared with Involve Resume */
+:root{--ink:#1a0000;--mute:#514f4c;--paper:#edeeec;--paper2:#f2f2f2;--line:#dcdcda;--ember:#20BB4C;--ember-d:#148A38;--ember-t:#E4F9EB;--glow:#B7F0C6;--steel:#4574F4;--steel-t:#E9EFFD;--moss:#0E5C37;--amber:#B7791F;--brick:#B3372A;--gold:#FDC251;--card:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,Segoe UI,Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 22px}
+.kick{font:600 12px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ember-d)}
+h1,h2,h3{font-family:Oswald,Inter,sans-serif;text-transform:uppercase;letter-spacing:.01em;line-height:1.08;margin:.3em 0}
+h1{font-size:clamp(38px,6vw,66px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.logo{display:flex;gap:10px;align-items:center;font:700 18px Oswald,sans-serif;text-transform:uppercase;text-decoration:none}
+.logo i{width:30px;height:30px;border-radius:9px;background:var(--ember);display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:15px}
+.nav nav a{margin-left:20px;text-decoration:none;font-weight:500;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:12px 22px;font-weight:600;border:1px solid var(--ink);background:var(--ink);color:#fff;text-decoration:none;cursor:pointer;font-size:15px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.green{background:var(--ember);border-color:var(--ember)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.hero{background:linear-gradient(135deg,#0b1a12,#0E5C37 55%,#148A38);color:#fff;border-radius:28px;padding:56px 44px;margin:8px 0 30px}
+.hero p{color:#d9f5e1;max-width:660px;font-size:18px}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 11px;font:500 12px 'JetBrains Mono',monospace;background:var(--paper2)}
+.pill.g{background:var(--ember-t);border-color:var(--glow);color:var(--moss)}
+.pill.a{background:#fff4df;border-color:#f3d79b;color:var(--amber)}
+.pill.b{background:var(--steel-t);border-color:#c9d6fb;color:#2848a8}
+.muted{color:var(--mute)}
+.sec{padding:34px 0}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+table.t th{font:600 12px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--mute)}
+input,select{font:inherit;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;width:100%}
+label{font-size:13px;font-weight:600;color:var(--mute);display:block;margin:10px 0 5px}
+.err{color:var(--brick);font-weight:600;margin-top:10px}
+footer{padding:36px 0;color:var(--mute);font-size:14px;border-top:1px solid var(--line);margin-top:40px}
+.mdt{border-collapse:collapse;margin:6px 0}.mdt td,.mdt th{border:1px solid #bbb;padding:4px 10px}
+.bar{height:10px;border-radius:9px;background:var(--paper2);overflow:hidden}.bar>i{display:block;height:100%;background:var(--ember)}
+@media print{.noprint{display:none!important}body{background:#fff}.card{break-inside:avoid}}

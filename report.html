@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your report | Involve College</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/college.css"><script src="assets/college.js"></script>
+<style>
+.big{font:700 64px/1 Oswald,sans-serif}.big small{font-size:24px;color:#B7F0C6}
+.stat{font:700 26px Oswald,sans-serif}.lab{font:600 11px 'JetBrains Mono',monospace;text-transform:uppercase;color:var(--mute);letter-spacing:.08em}
+.filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;margin:0 6px 8px 0;cursor:pointer;font-weight:600}
+.filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.qc{border:1px solid var(--line);border-radius:20px;background:#fff;padding:18px 20px;margin:12px 0}
+.qc .h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.ro{display:block;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:6px 0}
+.ro.key{border-color:var(--ember);background:var(--ember-t)}.ro.bad{border-color:#e7a39b;background:#fdecea}
+.box{border-radius:14px;padding:12px 14px;margin-top:10px}.box.sol{background:var(--paper2)}.box.sc{background:#fff8e0;border:1px solid #f3dd94}.box.mi{background:#fdecea;border:1px solid #f1c3bd}
+.box b.t{display:block;font:600 11px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.strip{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid var(--line);overflow-x:auto;padding-top:6px}
+.strip i{flex:0 0 7px;border-radius:3px 3px 0 0;min-height:2px}
+.legendr span{display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px}.legendr i{width:12px;height:12px;border-radius:3px;display:inline-block}
+</style></head>
+<body><div class="wrap">
+<div class="nav noprint"><a class="logo" href="index.html"><i>IC</i>Involve College</a><nav><a href="start.html">Take another mock</a><a href="#" onclick="print();return false">Print / save PDF</a></nav></div>
+<div id="out"><p class="muted">Loading your report...</p></div>
+</div>
+<script>
+(function(){
+const $=(id)=>document.getElementById(id); const A=IC.qs('a'); const code=IC.qs('c')||IC.store.get('code');
+const C={ok:'#20BB4C',bad:'#B3372A',part:'#FDC251',skip:'#c9c9c6'};
+let R=null, F='all';
+IC.api('report',{code,attempt:A}).then((r)=>{R=r;draw();}).catch((e)=>{ $('out').innerHTML='<div class="card"><h2>Report not ready</h2><p>'+IC.esc(e.message)+'</p><p><a class="btn" href="exam.html?a='+encodeURIComponent(A)+'">Back to the test</a></p></div>'; });
+const pct=(a,b)=>b?Math.round(a/b*100):0; const mm=(s)=>{s=Math.round(s);return Math.floor(s/60)+'m '+(s%60)+'s';};
+function draw(){
+  const it=R.items; const wrong=it.filter((i)=>i.attempted&&!i.ok&&!i.partial).length, part=it.filter((i)=>i.partial).length, skip=it.filter((i)=>!i.attempted).length;
+  const used=it.reduce((s,i)=>s+i.time,0);
+  let h='<div class="hero" style="padding:36px 36px"><div class="kick" style="color:#B7F0C6">'+IC.esc(R.exam_name)+' &middot; '+IC.esc(R.paper_label)+'</div>'+
+   '<div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-end;margin-top:10px"><div><div class="big">'+R.total+'<small> / '+R.max+'</small></div><div style="color:#d9f5e1">'+IC.esc(R.name||'')+' &middot; Roll '+IC.esc(R.roll||'')+'</div></div>'+
+   '<div><div class="stat">'+(R.cohort&&R.cohort.takers>1?('#'+R.cohort.rank+' of '+R.cohort.takers):'First taker')+'</div><div class="lab" style="color:#B7F0C6">Rank among Involve College students on this paper</div></div>'+
+   (R.cohort&&R.cohort.percentile!=null?'<div><div class="stat">'+R.cohort.percentile+'</div><div class="lab" style="color:#B7F0C6">Percentile in that group</div></div>':'')+
+   '</div><p class="noprint" style="margin:18px 0 0">'+(R.involve_linked?'<span class="pill g">Saved to your Involve ID</span>':'<a class="btn green" href="https://involveresume.com/app/college-link.html#a='+encodeURIComponent(A)+'&c='+encodeURIComponent(code)+'">Save to my Involve Resume profile</a>')+'</p></div>';
+  h+='<div class="grid g4">'+[['Attempted',R.attempted+' / '+it.length],['Correct',R.correct],['Wrong',wrong],['Partly correct',part],['Left blank',skip],['Accuracy',R.accuracy+'%'],['Marks lost to negatives',R.negative_lost],['Time used',mm(used)]].map((x)=>'<div class="card"><div class="lab">'+x[0]+'</div><div class="stat">'+x[1]+'</div></div>').join('')+'</div>';
+  if(R.advice&&R.advice.length) h+='<div class="sec"><div class="kick">What to do next</div><h2>Your action plan</h2><div class="card"><ol>'+R.advice.map((a)=>'<li style="margin:6px 0">'+IC.esc(a)+'</li>').join('')+'</ol></div></div>';
+  h+='<div class="sec"><div class="kick">Subject by subject</div><h2>Where your marks came from</h2><div class="card"><table class="t"><tr><th>Subject</th><th>Score</th><th></th><th>Correct</th><th>Wrong</th><th>Partial</th><th>Blank</th><th>Accuracy</th><th>Time</th></tr>'+
+    R.subjects.map((s)=>{const att=s.correct+s.wrong+s.partial;return '<tr><td><b>'+IC.esc(s.subject)+'</b></td><td>'+Math.round(s.score*100)/100+' / '+s.max+'</td><td style="width:22%"><div class="bar"><i style="width:'+Math.max(0,pct(s.score,s.max))+'%"></i></div></td><td>'+s.correct+'</td><td>'+s.wrong+'</td><td>'+s.partial+'</td><td>'+s.skipped+'</td><td>'+pct(s.correct,att)+'%</td><td>'+mm(s.time)+'</td></tr>';}).join('')+'</table></div></div>';
+  const D=R.difficulty||{}; h+='<div class="grid g3">'+['easy','medium','hard'].filter((k)=>D[k]).map((k)=>'<div class="card"><div class="lab">'+k+' questions</div><div class="stat">'+D[k].correct+' / '+D[k].n+' correct</div><div class="bar" style="margin-top:8px"><i style="width:'+pct(D[k].correct,D[k].n)+'%"></i></div><p class="muted" style="margin:8px 0 0;font-size:14px">'+D[k].wrong+' wrong, '+D[k].skipped+' blank</p></div>').join('')+'</div>';
+  const mx=Math.max(60,...it.map((i)=>i.time));
+  const slow=it.filter((i)=>i.pace==='slow').length, rushed=it.filter((i)=>i.pace==='rushed').length;
+  h+='<div class="sec"><div class="kick">Time</div><h2>How you spent the clock</h2><div class="card"><div class="legendr"><span><i style="background:'+C.ok+'"></i>Correct</span><span><i style="background:'+C.part+'"></i>Partly correct</span><span><i style="background:'+C.bad+'"></i>Wrong</span><span><i style="background:'+C.skip+'"></i>Blank</span></div>'+
+    '<div class="strip">'+it.map((i)=>'<i title="Q'+i.n+': '+i.time+'s (ideal '+i.ideal+'s)" style="height:'+Math.max(2,Math.round(i.time/mx*110))+'px;background:'+(i.ok?C.ok:i.partial?C.part:i.attempted?C.bad:C.skip)+'"></i>').join('')+'</div>'+
+    '<p class="muted" style="font-size:14px">Each bar is one question in paper order; taller means more time. '+slow+' questions took much longer than a well-prepared student needs, and '+rushed+' were answered too fast and went wrong.</p></div></div>';
+  const weak=(R.chapters||[]).slice().sort((a,b)=>(a.score/a.max)-(b.score/b.max));
+  h+='<div class="sec"><div class="kick">Chapters</div><h2>Strong and weak chapters</h2><div class="card"><table class="t"><tr><th>Chapter</th><th>Subject</th><th>Questions</th><th>Correct</th><th>Wrong</th><th>Blank</th><th style="width:22%">Marks</th></tr>'+
+    weak.map((c)=>'<tr><td>'+IC.esc(c.chapter)+'</td><td>'+IC.esc(c.subject)+'</td><td>'+c.n+'</td><td>'+c.correct+'</td><td>'+c.wrong+'</td><td>'+c.skipped+'</td><td><div class="bar"><i style="width:'+Math.max(0,pct(c.score,c.max))+'%;background:'+(c.score/c.max>=.75?C.ok:c.score/c.max>=.4?C.part:C.bad)+'"></i></div></td></tr>').join('')+'</table></div></div>';
+  h+='<div class="sec"><div class="kick">Every question</div><h2>Answers, solutions and shortcuts</h2><div class="filters noprint" id="flt"></div><div id="qs"></div></div>';
+  $('out').innerHTML=h; filters(); list();
+}
+function filters(){
+  const subs=[...new Set(R.items.map((i)=>i.subject))];
+  const fs=[['all','All'],['wrong','Wrong'],['blank','Left blank'],['partial','Partly correct'],['correct','Correct'],['slow','Took too long'],['marked','Marked for review']].concat(subs.map((s)=>['s:'+s,s]));
+  $('flt').innerHTML=fs.map((f)=>'<button data-f="'+IC.esc(f[0])+'"'+(F===f[0]?' class="on"':'')+'>'+IC.esc(f[1])+'</button>').join('');
+  $('flt').querySelectorAll('button').forEach((b)=>b.onclick=()=>{F=b.dataset.f;filters();list();});
+}
+function list(){
+  const it=R.items.filter((i)=>F==='all'||(F==='wrong'&&i.attempted&&!i.ok&&!i.partial)||(F==='blank'&&!i.attempted)||(F==='partial'&&i.partial)||(F==='correct'&&i.ok)||(F==='slow'&&i.pace==='slow')||(F==='marked'&&/marked/.test(i.status))||(F==='s:'+i.subject));
+  $('qs').innerHTML=it.map(card).join('')||'<p class="muted">No questions in this view.</p>'; IC.maths($('qs'));
+}
+function card(i){
+  const res=i.ok?'<span class="pill g">Correct +'+i.score+'</span>':i.partial?'<span class="pill a">Partly correct +'+i.score+'</span>':i.attempted?'<span class="pill" style="background:#fdecea;border-color:#f1c3bd;color:#B3372A">Wrong '+i.score+'</span>':'<span class="pill">Left blank 0</span>';
+  const keyArr=Array.isArray(i.key)?i.key.map(Number):[Number(i.key)]; const yArr=i.your==null?[]:(Array.isArray(i.your)?i.your:[i.your]).map(Number);
+  let o='';
+  if(i.opts){ o=i.opts.map((t,k)=>{const isK=keyArr.includes(k), isY=yArr.includes(k);return '<span class="ro'+(isK?' key':isY?' bad':'')+'">('+(k+1)+') '+IC.md(t)+(isK?' <b style="color:#148A38">&nbsp;Correct answer</b>':'')+(isY?' <b style="color:'+(isK?'#148A38':'#B3372A')+'">&nbsp;Your answer</b>':'')+'</span>';}).join(''); }
+  else o='<span class="ro key">Correct answer: <b>'+IC.esc(i.key)+'</b>'+(i.tol?(' (accepted within &plusmn;'+i.tol+')'):'')+'</span><span class="ro'+(i.attempted&&!i.ok?' bad':'')+'">Your answer: <b>'+IC.esc(i.your==null?'Not answered':i.your)+'</b></span>';
+  const pace=i.pace==='slow'?' &middot; <b style="color:#B7791F">took too long</b>':i.pace==='rushed'?' &middot; <b style="color:#B3372A">rushed</b>':'';
+  return '<div class="qc"><div class="h"><b>Q'+i.n+'</b>'+res+'<span class="pill">'+IC.esc(i.subject)+'</span><span class="pill b">'+IC.esc(i.chapter||'')+'</span>'+(i.difficulty?'<span class="pill">'+IC.esc(i.difficulty)+'</span>':'')+'<span class="pill">'+IC.esc(IC.TYPE_LABEL[i.type]||i.type)+'</span><span class="muted" style="font-size:13px">Your time '+i.time+'s, ideal '+(i.ideal||'-')+'s'+pace+'</span></div>'+
+   (i.para?'<div class="box sol">'+IC.md(i.para)+'</div>':'')+'<div>'+IC.md(i.q)+'</div>'+o+
+   '<div class="box sol"><b class="t">Step-by-step solution</b>'+IC.md(i.solution)+'</div>'+
+   (i.shortcut?'<div class="box sc"><b class="t">Shortcut</b>'+IC.md(i.shortcut)+'</div>':'')+
+   (i.mistake?'<div class="box mi"><b class="t">The trap most students fall into</b>'+IC.md(i.mistake)+'</div>':'')+
+   (i.concept?'<p class="muted" style="font-size:13px;margin:8px 0 0">Concept tested: '+IC.esc(i.concept)+'</p>':'')+'</div>';
+}
+})();
+</script></body></html>

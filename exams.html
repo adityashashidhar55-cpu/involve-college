@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exams, patterns and chapter lists | Involve College</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/college.css"><script src="assets/college.js"></script>
+<style>.ex{cursor:pointer}.ex:hover{border-color:var(--ink)}details{border-top:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:600}</style></head>
+<body><div class="wrap">
+<div class="nav"><a class="logo" href="index.html"><i>IC</i>Involve College</a><nav><a href="start.html">Student login</a><a href="admin.html">Coordinators</a></nav></div>
+<div class="kick">Exams</div><h1>Patterns and chapters</h1>
+<p class="muted">Every exam with its current pattern and its full chapter list. Chapter-by-chapter mocks follow this list.</p>
+<div id="list" class="grid g3"></div>
+<div id="detail" class="sec"></div>
+<footer>Patterns marked "checked" were confirmed against the conducting body's 2026 notification as reported by major exam portals. Patterns marked "to be confirmed" are drafts and are confirmed before full mocks open for them.</footer>
+</div>
+<script>
+(function(){
+const $=(id)=>document.getElementById(id); let C=null;
+IC.api('catalogue').then((c)=>{C=c; $('list').innerHTML=c.exams.map((x)=>{const r=c.ready.filter((y)=>y.exam_id===x.id&&Number(y.verified)>0).length;
+  return '<div class="card ex" data-id="'+x.id+'"><span class="pill '+(x.verified?'g':'a')+'">'+(x.verified?'Pattern checked':'To be confirmed')+'</span> <span class="pill">'+(x.mode==='omr'?'OMR':x.mode==='written'?'Written':'CBT')+'</span>'+(r?' <span class="pill b">Mock ready</span>':'')+'<h3>'+IC.esc(x.name)+'</h3><p class="muted" style="margin:0">'+IC.esc(x.body||'')+(x.minutes?(' &middot; '+x.minutes+' min'):'')+'</p></div>';}).join('');
+  $('list').querySelectorAll('.ex').forEach((e)=>e.onclick=()=>open(e.dataset.id));
+  const h=location.hash.slice(1); if(h) open(h);
+});
+async function open(id){
+  const x=C.exams.find((e)=>e.id===id); location.hash=id;
+  let h='<div class="card"><div class="kick">'+IC.esc(x.body||'')+'</div><h2>'+IC.esc(x.name)+'</h2>';
+  if(x.pattern&&x.pattern.papers&&x.pattern.papers.some((p)=>p.sections&&p.sections.length)){
+    h+='<table class="t"><tr><th>Paper</th><th>Subject</th><th>Type</th><th>Questions</th><th>Marks</th><th>Negative</th><th>Time</th></tr>';
+    x.pattern.papers.forEach((p)=>p.sections.forEach((s)=>s.parts.forEach((pt)=>{h+='<tr><td>'+IC.esc(p.label)+'</td><td>'+IC.esc(pt.subject||s.subject)+'</td><td>'+IC.esc(IC.TYPE_LABEL[pt.type]||pt.type)+(pt.partial?' (partial)':'')+'</td><td>'+pt.count+'</td><td>+'+pt.marks+'</td><td>'+(pt.neg?'-'+pt.neg:'0')+'</td><td>'+(s.minutes||p.minutes)+' min</td></tr>';})));
+    h+='</table>';
+  } else h+='<p class="muted">Pattern being confirmed.</p>';
+  if(x.pattern&&x.pattern.note) h+='<p class="muted">'+IC.esc(x.pattern.note)+'</p>';
+  h+='<div id="ch"><p class="muted">Loading chapters...</p></div></div>';
+  $('detail').innerHTML=h; $('detail').scrollIntoView({behavior:'smooth'});
+  const r=await IC.api('chapters',{exam:id}); const bySub={}; r.chapters.forEach((c)=>{(bySub[c.subject]=bySub[c.subject]||[]).push(c);});
+  $('ch').innerHTML = Object.keys(bySub).length ? Object.keys(bySub).map((s)=>'<details open><summary>'+IC.esc(s)+' ('+bySub[s].length+' chapters)</summary><table class="t"><tr><th>#</th><th>Class</th><th>Chapter</th><th>Key topics</th><th>Weight</th></tr>'+bySub[s].map((c)=>'<tr><td>'+c.chapter_no+'</td><td>'+IC.esc(c.class_level||'')+'</td><td><b>'+IC.esc(c.chapter)+'</b>'+(c.unit&&c.unit!==c.chapter?'<br><span class="muted" style="font-size:13px">'+IC.esc(c.unit)+'</span>':'')+'</td><td style="font-size:13px">'+IC.esc((c.topics||[]).join(', '))+'</td><td><span class="pill '+(c.weight==='high'?'g':c.weight==='medium'?'b':'')+'">'+IC.esc(c.weight||'')+'</span></td></tr>').join('')+'</table></details>').join('') : '<p class="muted">Chapter list being prepared.</p>';
+}
+})();
+</script></body></html>

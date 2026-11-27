@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Involve College | Real-pattern mock tests for PU colleges: JEE Main, JEE Advanced, KCET, COMEDK, NEET</title>
+<meta name="description" content="Full-length mock tests that look, time and mark exactly like JEE Main, JEE Advanced, KCET, COMEDK, NEET and more, with a detailed report, step-by-step solutions and shortcuts for every question.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/college.css"><script src="assets/college.js"></script>
+<style>.shot{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}.shot .bar1{background:#1d5e9c;height:10px}.feature h3{margin-top:6px}.num{font:700 44px Oswald,sans-serif;color:var(--ember-d)}</style>
+</head><body><div class="wrap">
+<div class="nav"><a class="logo" href="index.html"><i>IC</i>Involve College</a><nav><a href="exams.html">Exams &amp; syllabus</a><a href="admin.html">Coordinators</a><a class="btn" href="start.html" style="margin-left:20px;color:#fff">Student login</a></nav></div>
+
+<section class="hero">
+  <div class="kick" style="color:#B7F0C6">For PU colleges and schools in Karnataka</div>
+  <h1>The real exam,<br>before the real exam.</h1>
+  <p>Full-length mocks for JEE Main, JEE Advanced, KCET, COMEDK, NEET and more. Same screen, same timing, same marking, same question mix. After every paper, each student gets a report that explains every answer, shows the shortcut and names the chapters to fix first.</p>
+  <p><a class="btn green" href="#college">Bring it to your college</a> &nbsp; <a class="btn ghost" style="color:#fff;border-color:#fff" href="start.html">I am a student</a></p>
+</section>
+
+<section class="sec">
+  <div class="kick">Why it feels real</div><h2>Built to match the exam hall</h2>
+  <div class="grid g3">
+    <div class="card feature"><span class="pill b">CBT exams</span><h3>The candidate screen they will see</h3><p class="muted">JEE Main, JEE Advanced, COMEDK, BITSAT and the other computer-based exams use the same layout: subject tabs, the question palette with its five status symbols, Save &amp; Next, Mark for Review, the on-screen numeric keypad and the final summary table.</p></div>
+    <div class="card feature"><span class="pill a">OMR exams</span><h3>The booklet and the bubble sheet</h3><p class="muted">KCET, NEET and WBJEE are pen-and-paper. The mock gives a test booklet on one side and an OMR sheet on the other. A darkened bubble cannot be changed, as in the hall, so students learn to commit carefully.</p></div>
+    <div class="card feature"><span class="pill g">Exact rules</span><h3>Timing and marking to the letter</h3><p class="muted">JEE Main +4/-1 on both sections. JEE Advanced partial marks on multiple-correct questions. KCET's separate 80-minute sessions with no negative marking. NEET's 180 compulsory questions. MHT CET's locked 90-minute blocks. WBJEE's three categories.</p></div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="kick">After the paper</div><h2>A report a teacher would write</h2>
+  <div class="grid g2">
+    <div class="card"><ul style="padding-left:18px;margin:0">
+      <li><b>Score, rank and percentile</b> against every student who took the same paper</li>
+      <li><b>Subject by subject</b>: marks, accuracy, time used</li>
+      <li><b>Chapter map</b>: strongest and weakest chapters, ranked</li>
+      <li><b>Time per question</b> against the time a well-prepared student needs, flagging questions that took too long or were rushed</li>
+      <li><b>Every question explained</b>: the correct answer, the student's answer, a step-by-step solution, the exam shortcut and the trap most students fall into</li>
+      <li><b>An action plan</b>: what to revise first, when to skip, how many marks negatives cost</li>
+    </ul></div>
+    <div class="card"><div class="num">3 checks on every question</div><p class="muted">Each question is written fresh for Involve College (never copied from a past paper or coaching book), solved again by a second, independent model, then checked line by line by a chief examiner model that verifies the key, the solution, the shortcut and the level. Questions that fail any check are rewritten or removed.</p></div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="kick">Coverage</div><h2>Every exam your students sit</h2>
+  <div id="cats" class="grid g3"></div>
+  <p><a class="btn ghost" href="exams.html">See patterns and full chapter lists</a></p>
+</section>
+
+<section class="sec" id="college">
+  <div class="kick">For colleges</div><h2>How it works for your college</h2>
+  <div class="grid g3">
+    <div class="card"><div class="num">1</div><h3>One college code</h3><p class="muted">We set up a code for your college with the number of students and the exams you need. No student accounts to create.</p></div>
+    <div class="card"><div class="num">2</div><h3>Students log in with their roll number</h3><p class="muted">On a computer lab, a laptop or a phone. Schedule a mock for a whole batch, or let students take them at home.</p></div>
+    <div class="card"><div class="num">3</div><h3>Coordinators see every result</h3><p class="muted">The coordinator page lists every student's score by exam and paper and exports to a spreadsheet for parent meetings.</p></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Get a quote for your college</h3><p class="muted">Write to <a href="mailto:contact@involveresume.com?subject=Involve%20College%20for%20our%20PU%20college">contact@involveresume.com</a> with your college name, city, number of students and the exams you prepare them for. We reply within a working day.</p></div>
+</section>
+<footer>Involve College is part of Involve Resume (Intellcue Global Services). Mock tests are independent practice material and are not affiliated with NTA, KEA, COMEDK, IITs, BITS, VIT or any exam body. One Involve ID links a student's mock reports to their Involve Resume profile.</footer>
+</div>
+<script>
+IC.api('catalogue').then((c)=>{
+  const g={}; c.exams.forEach((x)=>{(g[x.category]=g[x.category]||[]).push(x);});
+  const names={engineering:'Engineering entrance',medical:'Medical entrance',science:'Science research (IISER, NEST)',university:'University entrance',boards:'Board exams (10th, 11th, 12th)',olympiad:'Olympiads',management:'Management',law:'Law',commerce:'Commerce',defence:'Defence',architecture:'Architecture'};
+  document.getElementById('cats').innerHTML=Object.keys(g).map((k)=>'<div class="card"><h3>'+IC.esc(names[k]||k)+'</h3><p class="muted" style="margin:0">'+g[k].map((x)=>IC.esc(x.short||x.name)).join(' &middot; ')+'</p></div>').join('');
+}).catch(()=>{});
+</script></body></html>
