@@ -89,7 +89,7 @@ table.sum{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}table
   <h2>General Instructions</h2>
   <p><b>Please read the instructions carefully.</b></p>
   <div id="xinfo"></div>
-  <ol>
+  <ol id="cbtinst">
     <li>The clock is set at the server. The countdown timer at the top right of the screen shows the time left. When it reaches zero the examination ends by itself; you do not need to submit.</li>
     <li>The Question Palette on the right shows the status of each question using these symbols:
       <div class="legend" style="border:0;max-width:640px;margin-top:8px">
@@ -158,7 +158,7 @@ function info2(){
   return h;
 }
 $('xinfo').innerHTML = info2();
-if (info.exam && info.exam.ui === 'omr') { omr = true; $('omrinst').classList.remove('hidden'); }
+if (info.exam && info.exam.ui === 'omr') { omr = true; $('omrinst').classList.remove('hidden'); $('cbtinst').classList.add('hidden'); }
 $('xname').textContent = (info.exam && info.exam.name) || 'Examination';
 $('agree').onchange = () => { $('go').disabled = !$('agree').checked; };
 $('go').onclick = start;
@@ -170,7 +170,7 @@ async function start(){
   items = P.items; ans = P.answers || {}; st = P.status || {}; times = P.times || {};
   $('cname').textContent = P.name || '-'; $('croll').textContent = P.roll || '-';
   $('xname').textContent = P.exam.name + ' · ' + P.paper.label;
-  left = P.seconds_left; $('inst').classList.add('hidden');
+  left = P.seconds_left; $('inst').classList.add('hidden'); window.scrollTo(0,0); if (window.innerWidth > 820) document.body.style.overflow = 'hidden';
   if (P.exam.ui === 'omr') { omr = true; buildOmr(); $('omr').classList.remove('hidden'); }
   else { $('cbt').classList.remove('hidden'); sec = P.current || items[0].section; buildTabs(); show(items.findIndex((i)=>i.section===sec)); }
   clock(); tick = setInterval(clock, 1000); setInterval(()=>{ if (dirty) save(); }, 30000);

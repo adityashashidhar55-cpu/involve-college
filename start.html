@@ -39,7 +39,9 @@ $('check').onclick = async () => {
   $('college').textContent = 'Signed in for ' + acc.college + (acc.city?(', '+acc.city):'');
   const ready = CAT.ready.filter((r)=>Number(r.verified)>0);
   const exams = CAT.exams.filter((x)=>(!acc.exams||!acc.exams.length||acc.exams.includes(x.id)) && ready.some((r)=>r.exam_id===x.id));
-  $('exam').innerHTML = exams.map((x)=>'<option value="'+x.id+'">'+IC.esc(x.name)+'</option>').join('') || '<option value="">No mocks are ready yet</option>';
+  const anyPaper = (x)=>[...new Set(CAT.ready.filter((r)=>r.exam_id===x.id).map((r)=>Number(r.mock)))].some((m)=>papersReady(x.id,m).some((p)=>p.have>=p.need));
+  exams.sort((a,b)=>anyPaper(b)-anyPaper(a));
+  $('exam').innerHTML = exams.map((x)=>'<option value="'+x.id+'">'+IC.esc(x.name)+(anyPaper(x)?'':' : being prepared')+'</option>').join('') || '<option value="">No mocks are ready yet</option>';
   $('step2').style.display='block'; fill();
 };
 function papersReady(ex, m){
@@ -53,7 +55,8 @@ function fill(){
 function fillP(){
   const ex=$('exam').value, m=Number($('mock').value); const ps=papersReady(ex,m);
   $('paper').innerHTML = ps.map((x)=>'<option value="'+x.p.id+'"'+(x.have<x.need?' disabled':'')+'>'+IC.esc(x.p.label)+' ('+x.p.minutes+' min)'+(x.have<x.need?' : being prepared':'')+'</option>').join('');
-  const opt=[...$('paper').options].find((o)=>!o.disabled); if(opt) $('paper').value=opt.value;
+  const opt=[...$('paper').options].find((o)=>!o.disabled); if(opt) $('paper').value=opt.value; else $('paper').selectedIndex=0;
+  $('startb').disabled=!opt; $('e2').textContent = opt ? '' : 'This mock is still being checked. Pick another exam or come back later.';
   const x=CAT.exams.find((e)=>e.id===ex); $('pinfo').textContent = x ? ((x.mode==='omr'?'Pen-and-paper exam: this mock uses an on-screen OMR sheet. ':'Computer-based test: this mock uses the same candidate screen layout. ') + (x.pattern.note||'')) : '';
 }
 $('exam').onchange=fill; $('mock').onchange=fillP;
