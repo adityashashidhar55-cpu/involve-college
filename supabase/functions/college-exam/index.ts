@@ -33,9 +33,10 @@ async function questions(examId: string, mock: number, paper: string) {
 function expected(pp: any) { let n = 0; for (const s of pp.sections || []) for (const pt of s.parts || []) n += Number(pt.count) || 0; return n; }
 function partOf(sec: any, pos: number) { let start = 0; for (const pt of sec.parts) { if (pos < start + pt.count) return pt; start += pt.count; } return sec.parts[sec.parts.length - 1]; }
 // ordered list of questions with the part rules attached
-function layout(pp: any, qs: any[]) {
+function layout(pp: any, qs: any[], withBonus = false) {
   const out: any[] = []; let n = 0;
   for (const sec of pp.sections) {
+    if (sec.bonus && !withBonus) continue;
     const mine = qs.filter((q) => q.section === sec.id).sort((a, b) => a.pos - b.pos);
     for (const q of mine) { n++; const pt = partOf(sec, q.pos); out.push({ n, sec, pt, q }); }
   }
@@ -66,8 +67,8 @@ function mark(type: string, pt: any, key: any, tol: number, a: any) {
   return { att: true, ok, score: ok ? M : -N };
 }
 
-function grade(ex: any, pp: any, qs: any[], answers: any, times: any, statuses: any) {
-  const L = layout(pp, qs);
+function grade(ex: any, pp: any, qs: any[], answers: any, times: any, statuses: any, withBonus = false) {
+  const L = layout(pp, qs, withBonus);
   const items: any[] = []; const bySub: any = {}; const byCh: any = {}; const byDiff: any = {};
   let total = 0, max = 0, negLost = 0, partialGain = 0;
   for (const x of L) {
@@ -170,6 +171,9 @@ Deno.serve(async (req) => {
   const clockStart = (k: string) => (ss[k] ? Date.parse(ss[k]) : null);
   const leftFor = (k: string, minutes: number) => { const st = clockStart(k); return st ? Math.round(minutes * 60 - (now - st) / 1000) : minutes * 60; };
   const paperLeft = () => leftFor('_paper', Number(pp.minutes));
+  const bonusSec = (pp.sections || []).find((s: any) => s.bonus);
+  const bonusOn = !!(bonusSec && ss._bonus);
+  const mainIds = (qs: any[]) => layout(pp, qs).map((x: any) => String(x.q.id));
   const currentSec = () => { if (!sectional) return null; for (const s of pp.sections) { if (!ss[s.id] || leftFor(s.id, s.minutes) > -GRACE) return s.id; } return null; };
 
   if (action === 'link') { const iid = await involveId(b.involve_token); if (!iid) return J({ error: 'Sign in to Involve first.' }, 401); await sb.from('college_attempts').update({ involve_id: iid }).eq('id', at.id); return J({ ok: true }); }
@@ -181,12 +185,27 @@ Deno.serve(async (req) => {
     if (sectional) { cur = currentSec(); if (cur && !ss[cur]) ss[cur] = new Date().toISOString(); }
     await sb.from('college_attempts').update({ section_started: ss }).eq('id', at.id);
     const qs = await questions(ex.id, at.mock, pp.id);
-    let L = layout(pp, qs).map(pub);
-    const secs = pp.sections.map((s: any) => ({ id: s.id, subject: s.subject, minutes: s.minutes || null, parts: s.parts }));
-    const locked = sectional ? pp.sections.filter((s: any) => s.id !== cur).map((s: any) => s.id) : [];
+    let L = (bonusOn ? layout(pp, qs, true).filter((x: any) => x.sec.bonus) : layout(pp, qs)).map(pub);
+    const secs = pp.sections.filter((s: any) => !s.bonus || bonusOn).map((s: any) => ({ id: s.id, subject: s.subject, minutes: s.minutes || null, parts: s.parts, bonus: !!s.bonus }));
+    let locked = sectional ? pp.sections.filter((s: any) => s.id !== cur).map((s: any) => s.id) : [];
+    if (bonusOn) locked = pp.sections.filter((s: any) => !s.bonus).map((s: any) => s.id);
+    const bonus = bonusSec ? { offered: true, unlocked: bonusOn, count: bonusSec.parts.reduce((a: number, p: any) => a + p.count, 0), rule: ex.pattern?.bonus?.rule || null } : null;
     if (sectional) L = L.filter((x: any) => x.section === cur);
     return J({ exam: { id: ex.id, name: ex.name, ui: ex.ui, mode: ex.mode, short: ex.short }, paper: { id: pp.id, label: pp.label, minutes: pp.minutes, timing: pp.timing }, sections: secs, current: cur, locked,
-      seconds_left: sectional ? Math.max(0, leftFor(cur, secMin(cur))) : Math.max(0, paperLeft()), items: L, answers: at.answers || {}, status: at.status || {}, times: (at.timeline && at.timeline[0]) || {}, roll: at.roll, name: at.name, bonus: ex.pattern?.bonus || null });
+      seconds_left: sectional ? Math.max(0, leftFor(cur, secMin(cur))) : Math.max(0, paperLeft()), items: L, answers: at.answers || {}, status: at.status || {}, times: (at.timeline && at.timeline[0]) || {}, roll: at.roll, name: at.name, bonus, no_early_switch: sectional });
+  }
+
+  if (action === 'bonus') {
+    if (!bonusSec || at.submitted_at) return J({ error: 'No bonus questions for this paper.' }, 400);
+    if (paperLeft() < -GRACE) return J({ error: 'Time is over.' }, 409);
+    if (!ss._bonus) {
+      const ids = mainIds(await questions(ex.id, at.mock, pp.id)); const a = at.answers || {};
+      const missing = ids.filter((k: string) => { const v = a[k]; return v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length); }).length;
+      if (missing) return J({ error: `Answer all questions first. ${missing} still unanswered.`, missing }, 409);
+      ss._bonus = new Date().toISOString();
+      await sb.from('college_attempts').update({ section_started: ss }).eq('id', at.id);
+    }
+    return J({ ok: true });
   }
 
   if (action === 'save') {
@@ -196,7 +215,9 @@ Deno.serve(async (req) => {
     const times: any = { ...((at.timeline && at.timeline[0]) || {}) };
     if (!over) {
       const cur = sectional ? currentSec() : null;
-      const allowed = new Set((await questions(ex.id, at.mock, pp.id)).filter((q: any) => !sectional || q.section === cur).map((q: any) => String(q.id)));
+      const allQ = await questions(ex.id, at.mock, pp.id);
+      const bonusIds = new Set(bonusSec ? allQ.filter((q: any) => q.section === bonusSec.id).map((q: any) => String(q.id)) : []);
+      const allowed = new Set(allQ.filter((q: any) => (!sectional || q.section === cur) && (bonusOn ? bonusIds.has(String(q.id)) : !bonusIds.has(String(q.id)))).map((q: any) => String(q.id)));
       const A = b.answers && typeof b.answers === 'object' ? b.answers : {};
       for (const k of Object.keys(A).slice(0, 400)) if (allowed.has(k)) { const v = A[k]; ans[k] = Array.isArray(v) ? v.slice(0, 4).map((x: any) => Number(x)) : v === null ? null : String(v).slice(0, 16); }
       const S = b.status && typeof b.status === 'object' ? b.status : {};
@@ -205,6 +226,7 @@ Deno.serve(async (req) => {
       for (const k of Object.keys(T).slice(0, 400)) if (allowed.has(k)) times[k] = Math.min(36000, Math.max(0, Number(T[k]) || 0));
     }
     // sectional exams (MHT CET): moving on closes the current section
+    if (sectional && b.next_section && !over) { const cur0 = currentSec(); if (cur0 && leftFor(cur0, secMin(cur0)) > 0) return J({ error: 'The next section opens only when this section\'s time is over.', seconds_left: leftFor(cur0, secMin(cur0)) }, 409); }
     if (sectional && b.next_section && !over) { const cur = currentSec(); if (cur) { const i = pp.sections.findIndex((s: any) => s.id === cur); ss[cur] = new Date(now - (secMin(cur) * 60 + GRACE + 1) * 1000).toISOString(); const nx = pp.sections[i + 1]; if (nx && !ss[nx.id]) ss[nx.id] = new Date().toISOString(); } }
     await sb.from('college_attempts').update({ answers: ans, status: st, timeline: [times], section_started: ss }).eq('id', at.id);
     return J({ ok: true, over, seconds_left: sectional ? (currentSec() ? Math.max(0, leftFor(currentSec(), secMin(currentSec()))) : 0) : Math.max(0, paperLeft()), current: currentSec() });
@@ -219,7 +241,8 @@ Deno.serve(async (req) => {
     }
     if (action === 'report') return J({ error: 'Submit the paper first.' }, 409);
     const qs = await questions(ex.id, at.mock, pp.id);
-    const result = grade(ex, pp, qs, at.answers || {}, (at.timeline && at.timeline[0]) || {}, at.status || {});
+    const result = grade(ex, pp, qs, at.answers || {}, (at.timeline && at.timeline[0]) || {}, at.status || {}, bonusOn);
+    if (bonusSec) result.bonus = { unlocked: bonusOn };
     await sb.from('college_attempts').update({ result, submitted_at: new Date().toISOString() }).eq('id', at.id);
     return J({ ...result, cohort: { takers: 1, rank: 1, percentile: null }, roll: at.roll, name: at.name, involve_linked: !!at.involve_id });
   }

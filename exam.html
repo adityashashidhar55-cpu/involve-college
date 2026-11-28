@@ -75,6 +75,11 @@ table.sum{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}table
 .bub.f{background:#1a237e;border-color:#1a237e;color:#1a237e}
 .bub.lock{cursor:not-allowed}
 .hidden{display:none!important}
+.side.collapsed{display:none}.open-pal{position:absolute;right:0;top:50%;background:#1d5e9c;color:#fff;border:0;padding:14px 6px;border-radius:4px 0 0 4px;display:none;z-index:2}.main.col .open-pal{display:block}
+.close-pal{position:absolute;left:-22px;top:50%;background:#1d5e9c;color:#fff;border:0;padding:14px 5px;border-radius:4px 0 0 4px}.side{position:relative}
+.jump{border:1px solid #9bb3cc;background:#fff;border-radius:50%;width:26px;height:26px;margin-left:6px;color:#1d5e9c}
+.omrhead{background:#fff;border:1.5px solid #c2185b;border-radius:6px;padding:8px;margin-bottom:10px;font:12px Arial}.omrhead input{width:100%;padding:5px;margin:3px 0 6px;border:1px solid #c2185b}.omrhead .codes{display:flex;gap:6px}.sheet.lockedsheet .bub{opacity:.35;pointer-events:none}
+.b.bonus{background:#6a1b9a;color:#fff;border-color:#6a1b9a}
 @media(max-width:820px){.side{width:100%}.main{flex-direction:column;height:auto}.omr{flex-direction:column;height:auto}.sheet{width:100%}}
 </style>
 </head>
@@ -116,16 +121,18 @@ table.sum{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}table
 
 <div id="cbt" class="hidden">
   <div class="strip"><div class="tabs" id="tabs"></div><div id="viewin">View in: English</div></div>
-  <div class="main">
+  <div class="main" id="mainbox" style="position:relative">
+    <button class="open-pal" id="openPal" title="Show question palette">&lt;</button>
     <div class="qpane">
-      <div class="qhead"><b id="qno">Question 1</b><span class="mk" id="qmk"></span></div>
+      <div class="qhead"><b id="qno">Question 1</b><span><span class="mk" id="qmk"></span><button class="jump" id="toBottom" title="Go to bottom">&darr;</button><button class="jump" id="toTop" title="Go to top">&uarr;</button></span></div>
       <div class="qbody" id="qbody"></div>
       <div class="actions">
         <div class="row"><button class="b save" id="bSave">Save &amp; Next</button><button class="b" id="bClear">Clear</button><button class="b smr" id="bSmr">Save &amp; Mark for Review</button><button class="b mrn" id="bMrn">Mark for Review &amp; Next</button></div>
-        <div class="row"><button class="b" id="bBack">&laquo; Back</button><button class="b" id="bNext">Next &raquo;</button><button class="b sub" id="bSub">Submit</button></div>
+        <div class="row"><button class="b" id="bBack">&laquo; Back</button><button class="b" id="bNext">Next &raquo;</button><button class="b bonus hidden" id="bBonus">Bonus questions</button><button class="b sub" id="bSub">Submit</button></div>
       </div>
     </div>
-    <div class="side">
+    <div class="side" id="sidebox">
+      <button class="close-pal" id="closePal" title="Hide question palette">&gt;</button>
       <div class="legend" id="counts"></div>
       <div class="pal-title" id="paltitle">Section</div>
       <div class="pal" id="pal"></div>
@@ -136,7 +143,7 @@ table.sum{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}table
 
 <div id="omr" class="omr hidden">
   <div class="booklet" id="booklet"></div>
-  <div class="sheet"><h4>OMR ANSWER SHEET</h4><div id="sheet"></div><p style="text-align:center"><button class="b sub" id="oSub">Hand over OMR sheet</button></p></div>
+  <div class="sheet" id="sheetbox"><h4>OMR ANSWER SHEET</h4><div class="omrhead" id="omrhead"></div><div id="sheet"></div><p style="text-align:center"><button class="b sub" id="oSub">Hand over OMR sheet</button></p></div>
 </div>
 
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
@@ -218,12 +225,24 @@ function show(i){
   }
   $('qbody').innerHTML = h; IC.maths($('qbody')); $('qbody').scrollTop = 0;
   if (it.type==='nat'||it.type==='para') $('qbody').querySelectorAll('.kp button').forEach((b)=>b.onclick=()=>{ const v=$('natv'); const k=b.dataset.k; if(k==='bk') v.value=v.value.slice(0,-1); else if(k==='cl') v.value=''; else if(k==='-'){ if(!v.value) v.value='-'; } else if(k==='.'){ if(!v.value.includes('.')) v.value+=v.value?'.':'0.'; } else if (v.value.length<12) v.value+=k; pending=v.value; });
-  else $('qbody').querySelectorAll('input').forEach((x)=>x.onchange=()=>{ const sel=[...$('qbody').querySelectorAll('input:checked')].map((e)=>Number(e.value)); pending = (it.type==='mcq'||it.type==='cat3') ? sel : (sel.length?sel[0]:null); });
+  else { $('qbody').querySelectorAll('input[type=radio]').forEach((x)=>{ x.onmousedown=()=>{ x._was=x.checked; }; const lb=$('qbody').querySelector('label[for="'+x.id+'"]'); if(lb) lb.onmousedown=()=>{ x._was=x.checked; }; x.onclick=()=>{ if(x._was){ x.checked=false; pending=null; } }; }); }
+  if (!(it.type==='nat'||it.type==='para')) $('qbody').querySelectorAll('input').forEach((x)=>x.onchange=()=>{ const sel=[...$('qbody').querySelectorAll('input:checked')].map((e)=>Number(e.value)); pending = (it.type==='mcq'||it.type==='cat3') ? sel : (sel.length?sel[0]:null); });
   palette();
 }
 function selection(){ const it=items[cur]; if (pending!==undefined) return pending; const s=ans[it.id]; return s===undefined?null:s; }
 const has = (v) => !(v===null||v===undefined||v===''||v==='-'||(Array.isArray(v)&&!v.length));
-function palette(){
+function bonusBtn(){
+  const bb=$('bBonus'); if(!P||!P.bonus||P.bonus.unlocked){ bb.classList.add('hidden'); return; }
+  bb.classList.remove('hidden'); bb.textContent='Bonus questions ('+P.bonus.count+')';
+}
+$('bBonus').onclick=()=>{
+  leave(); const left130=items.filter((it)=>!has(ans[it.id])).length;
+  if(left130){ modal('<h3>Bonus questions are locked</h3><p>Bonus questions open only after every question is answered. '+left130+' still unanswered.</p><p><button class="b" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">OK</button></p>'); return; }
+  modal('<h3>Attempt the bonus questions?</h3><p><b>Once you open the '+P.bonus.count+' bonus questions you cannot go back to review or change any of your earlier answers.</b> Bonus questions carry the same marking.</p><p><button class="b bonus" id="yesB">Yes, open bonus questions</button> <button class="b" id="noB">No, stay</button></p>');
+  $('noB').onclick=()=>$('modal').classList.remove('on');
+  $('yesB').onclick=async()=>{ await save(); try{ await IC.api('bonus',{code,attempt:A}); const r=await IC.api('paper',{code,attempt:A}); P=r; items=r.items; sec=items[0].section; left=r.seconds_left; $('modal').classList.remove('on'); buildTabs(); show(0); bonusBtn(); }catch(e){ modal('<h3>Not yet</h3><p>'+IC.esc(e.message)+'</p><p><button class="b" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">OK</button></p>'); } };
+};
+function palette(){ bonusBtn();
   const p=$('pal'); p.innerHTML=''; const sItems=secItems(sec);
   sItems.forEach((it,k)=>{ const b=document.createElement('button'); b.innerHTML='<span class="s '+cls[stOf(it)]+(items[cur]===it?' cur':'')+'">'+(k+1)+'</span>'; b.onclick=()=>{ leave(); show(items.indexOf(it)); }; p.appendChild(b); });
   $('paltitle').textContent = (sectionsOf().find((s)=>s.id===sec)||{}).subject || 'Section';
@@ -245,6 +264,10 @@ $('bMrn').onclick=()=>{ const it=items[cur]; leave(); st[it.id] = has(ans[it.id]
 $('bClear').onclick=()=>{ const it=items[cur]; delete ans[it.id]; pending=undefined; st[it.id]='not_answered'; dirty=true; show(cur); };
 $('bBack').onclick=()=>{ const sItems=secItems(sec); const k=sItems.indexOf(items[cur]); if(k>0){ leave(); show(items.indexOf(sItems[k-1])); } };
 $('bNext').onclick=()=>{ leave(); next(); };
+$('closePal').onclick=()=>{ $('sidebox').classList.add('collapsed'); $('mainbox').classList.add('col'); };
+$('openPal').onclick=()=>{ $('sidebox').classList.remove('collapsed'); $('mainbox').classList.remove('col'); };
+$('toBottom').onclick=()=>{ $('qbody').scrollTop=$('qbody').scrollHeight; };
+$('toTop').onclick=()=>{ $('qbody').scrollTop=0; };
 $('bIn').onclick=()=>modal('<h3>Instructions</h3>'+info2()+'<p>Your answer is saved only with Save &amp; Next or Save &amp; Mark for Review.</p><p><button class="b" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">Close</button></p>');
 $('bQp').onclick=()=>{ const sItems=secItems(sec); modal('<h3>Question Paper: '+IC.esc((sectionsOf().find((s)=>s.id===sec)||{}).subject||'')+'</h3>'+sItems.map((it,k)=>'<p><b>Q'+(k+1)+'.</b> '+IC.md(it.q)+'</p>').join('')+'<p><button class="b" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">Close</button></p>'); };
 $('bSub').onclick=()=>{ leave(); confirmSubmit(); };
@@ -256,6 +279,8 @@ function summary(){
   return h+'</table>';
 }
 function confirmSubmit(){
+  if (P.no_early_switch && sectionsOf().findIndex((s)=>s.id===sec) < sectionsOf().length-1 && left > 0) {
+    modal('<h3>This section is still running</h3><p>The next section opens automatically when this section\'s time ends, in <b>'+IC.fmt(left)+'</b>. Until then you can review and change your answers here.</p>'+summary()+'<p><button class="b" onclick="document.getElementById(\'modal\').classList.remove(\'on\')">Back to the questions</button></p>'); return; }
   const nextSec = P.paper.timing==='section' && (P.locked||[]).length && sectionsOf().findIndex((s)=>s.id===sec) < sectionsOf().length-1;
   modal('<h3>'+(nextSec?'Finish this section?':'Exam Summary')+'</h3>'+summary()+'<p><b>'+(nextSec?'After you move on you cannot come back to this section.':'Are you sure you want to submit for final marking? No changes will be allowed after submission.')+'</b></p><p><button class="b sub" id="yes">Yes</button> <button class="b" id="no">No</button></p>');
   $('no').onclick=()=>$('modal').classList.remove('on');
@@ -270,6 +295,13 @@ function buildOmr(){
     const sv = ans[it.id]==null?[]:(Array.isArray(ans[it.id])?ans[it.id]:[ans[it.id]]).map(Number);
     s += '<div class="orow"><span class="n">'+it.n+'</span>' + [0,1,2,3].map((k)=>'<button class="bub'+(sv.includes(k)?' f lock':'')+'" data-id="'+it.id+'" data-k="'+k+'" data-t="'+it.type+'">'+(k+1)+'</button>').join('') + '</div>'; });
   $('booklet').innerHTML=b; $('sheet').innerHTML=s; IC.maths($('booklet'));
+  const kcet = P.exam.id==='kcet'; const codes = kcet ? ['A1','A2','A3','A4','B1','B2','B3','B4','C1','C2','C3','C4','D1','D2','D3','D4'] : ['A','B','C','D'];
+  const saved = IC.store.get('omrhead_'+A);
+  $('omrhead').innerHTML = '<b>'+(kcet?'CET number':'Roll number')+'</b><input id="ohRoll" value="'+IC.esc((saved&&saved.roll)||'')+'" placeholder="As on your admit card"><b>'+(kcet?'Question booklet version code':'Test booklet code')+'</b><div class="codes"><select id="ohCode"><option value="">Choose</option>'+codes.map((c)=>'<option'+(saved&&saved.code===c?' selected':'')+'>'+c+'</option>').join('')+'</select><button class="b" id="ohOk">Confirm details</button></div><div style="color:#880e4f;margin-top:4px">'+(kcet?'Fill these first. In the hall the first 10 of your 80 minutes are for this.':'Fill these before marking answers.')+'</div>';
+  const lock = (on)=>$('sheetbox').classList.toggle('lockedsheet', on);
+  const done = ()=>{ $('ohRoll').disabled=true; $('ohCode').disabled=true; $('ohOk').textContent='Details filled'; $('ohOk').disabled=true; lock(false); };
+  $('ohOk').onclick=()=>{ if(!$('ohRoll').value.trim()||!$('ohCode').value){ $('ohRoll').focus(); return; } IC.store.set('omrhead_'+A,{roll:$('ohRoll').value.trim(),code:$('ohCode').value}); done(); };
+  if (saved && saved.roll && saved.code) done(); else lock(true);
   $('csub').textContent = P.paper.label;
   $('sheet').querySelectorAll('.bub').forEach((x)=>x.onclick=()=>{
     const id=x.dataset.id, k=Number(x.dataset.k), multi = x.dataset.t==='cat3';
