@@ -20,6 +20,20 @@
 .strip{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid var(--line);overflow-x:auto;padding-top:6px}
 .strip i{flex:0 0 7px;border-radius:3px 3px 0 0;min-height:2px}
 .legendr span{display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px}.legendr i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.radars{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.radar svg{width:100%;max-width:380px;display:block;margin:0 auto}
+.radar text{font:600 11px Inter,sans-serif;fill:#514f4c}
+.sk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.sk .card{padding:14px 16px}.sk .v{font:700 24px Oswald,sans-serif}.sk p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.pot{position:relative;height:26px;border-radius:999px;background:var(--paper2);overflow:hidden;margin:14px 0 6px}
+.pot i{position:absolute;top:0;bottom:0;left:0;border-radius:999px}
+.pl{display:grid;grid-template-columns:34px 1fr;gap:12px;border-top:1px solid var(--line);padding:14px 0}
+.pl .no{font:700 22px Oswald,sans-serif;color:var(--ember-d,#148A38)}
+.pill.hi{background:#fdecea;border-color:#f1c3bd;color:#B3372A}.pill.me{background:#fff8e0;border-color:#f3dd94;color:#8a5a00}
+.box.me2{background:#E9EFFD;border:1px solid #c9d6fb}.me2 .m{margin:6px 0}.me2 .m b{font:600 12px 'JetBrains Mono',monospace;color:#2a4fb8;text-transform:uppercase;letter-spacing:.05em;margin-right:6px}
+.tb{display:flex;height:30px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:10px 0}
+.tb span{display:flex;align-items:center;justify-content:center;color:#fff;font:600 12px Inter,sans-serif;white-space:nowrap;overflow:hidden}
+@media print{.radars{grid-template-columns:1fr 1fr}}
 </style></head>
 <body><div class="wrap">
 <div class="nav noprint"><a class="logo" href="index.html"><i>IC</i>Involve College</a><nav><a href="start.html">Take another mock</a><a href="#" onclick="print();return false">Print / save PDF</a></nav></div>
@@ -41,7 +55,37 @@ function draw(){
    (R.cohort&&R.cohort.percentile!=null?'<div><div class="stat">'+R.cohort.percentile+'</div><div class="lab" style="color:#B7F0C6">Percentile in that group</div></div>':'')+
    '</div><p class="noprint" style="margin:18px 0 0">'+(R.involve_linked?'<span class="pill g">Saved to your Involve ID</span>':'<a class="btn green" href="https://involveresume.com/app/college-link.html#a='+encodeURIComponent(A)+'&c='+encodeURIComponent(code)+'">Save to my Involve Resume profile</a>')+'</p></div>';
   h+='<div class="grid g4">'+[['Attempted',R.attempted+' / '+it.length],['Correct',R.correct],['Wrong',wrong],['Partly correct',part],['Left blank',skip],['Accuracy',R.accuracy+'%'],['Marks lost to negatives',R.negative_lost],['Time used',mm(used)]].map((x)=>'<div class="card"><div class="lab">'+x[0]+'</div><div class="stat">'+x[1]+'</div></div>').join('')+'</div>';
+  // skill profile: spider charts
+  if(R.skills){
+    h+='<div class="sec"><div class="kick">Skill profile</div><h2>Your strengths at a glance</h2><div class="card"><div class="radars">'+
+      '<div class="radar"><div class="lab" style="text-align:center">Exam skills'+(R.cohort_skills?' &middot; you vs Involve College average':'')+'</div>'+radar(R.skills,R.cohort_skills)+'</div>'+
+      ((R.subj_radar||[]).length>=3?'<div class="radar"><div class="lab" style="text-align:center">Subjects &middot; share of marks scored</div>'+radar(R.subj_radar,null)+'</div>':'')+
+      '</div>'+(R.cohort_skills?'<div class="legendr" style="text-align:center;margin-top:6px"><span><i style="background:#20BB4C"></i>You</span><span><i style="background:#4574F4"></i>Average of students on this paper</span></div>':'')+
+      '<div class="sk">'+R.skills.map((s)=>'<div class="card"><div class="lab">'+IC.esc(s.label)+'</div><div class="v" style="color:'+(s.value>=70?'#148A38':s.value>=40?'#B7791F':'#B3372A')+'">'+s.value+'</div><p>'+IC.esc(s.hint)+'</p></div>').join('')+'</div></div></div>';
+  }
+  // score potential
+  if(R.potential&&R.potential.lines&&R.potential.lines.length){
+    const P=R.potential, w=(x)=>Math.max(0,Math.min(100,x/P.max*100));
+    h+='<div class="sec"><div class="kick">Score potential</div><h2>You can score '+P.target+' on a paper like this</h2><div class="card">'+
+      '<div class="pot"><i style="width:'+w(P.target)+'%;background:#B7F0C6"></i><i style="width:'+w(P.now)+'%;background:#20BB4C"></i></div>'+
+      '<div class="muted" style="font-size:13px">Now '+P.now+' &middot; reachable '+P.target+' &middot; out of '+P.max+'</div><table class="t" style="margin-top:12px">'+
+      P.lines.map((l)=>'<tr><td>'+IC.esc(l.label)+'</td><td style="text-align:right;white-space:nowrap"><b style="color:#148A38">+'+l.gain+'</b></td></tr>').join('')+'</table></div></div>';
+  }
   if(R.advice&&R.advice.length) h+='<div class="sec"><div class="kick">What to do next</div><h2>Your action plan</h2><div class="card"><ol>'+R.advice.map((a)=>'<li style="margin:6px 0">'+IC.esc(a)+'</li>').join('')+'</ol></div></div>';
+  // what to study, in order
+  if(R.plan&&R.plan.length){
+    h+='<div class="sec"><div class="kick">Study plan</div><h2>What to study, in this order</h2><div class="card"><p class="muted" style="margin-top:0">Ranked by the marks you lost here and how often the chapter carries marks in this exam.</p>'+
+      R.plan.map((p,k)=>'<div class="pl"><div class="no">'+(k+1)+'</div><div><b>'+IC.esc(p.chapter)+'</b> <span class="pill">'+IC.esc(p.subject)+'</span> <span class="pill '+(p.weight==='high'?'hi':p.weight==='medium'?'me':'')+'">'+(p.weight==='high'?'High weight':p.weight==='low'?'Low weight':'Medium weight')+'</span> <span class="muted" style="font-size:13px">lost '+p.lost+' marks &middot; '+p.wrong+' wrong, '+p.blank+' blank &middot; about '+p.hours+' hours</span><div style="margin-top:6px">'+IC.esc(p.action)+'</div></div></div>').join('')+
+      ((R.keep||[]).length?'<p style="margin-bottom:0"><b>Keep warm</b> (full marks here, a short revision is enough): '+R.keep.map(IC.esc).join(', ')+'</p>':'')+'</div></div>';
+  }
+  // strategy
+  if(R.strategy){
+    const S=R.strategy, cols=['#1a0000','#4574F4','#20BB4C','#B7791F','#0E5C37','#B3372A'];
+    h+='<div class="sec"><div class="kick">Strategy</div><h2>How to sit your next paper</h2><div class="card">'+
+      '<div class="lab">Time plan for '+S.minutes+' minutes (10% kept for review)</div><div class="tb">'+S.budget.slice().sort((a,b)=>S.order.indexOf(a.subject)-S.order.indexOf(b.subject)).map((b,k)=>'<span style="flex:'+Math.max(1,b.minutes)+';background:'+cols[k%cols.length]+'">'+IC.esc(b.subject)+' '+b.minutes+'m</span>').join('')+'<span style="flex:'+Math.max(1,Math.round(S.minutes*0.1))+';background:#c9c9c6;color:#1a0000">Review</span></div>'+
+      '<ol>'+S.tips.map((t)=>'<li style="margin:6px 0">'+IC.esc(t)+'</li>').join('')+'</ol>'+
+      '<div class="lab" style="margin-top:14px">Marking rules and when to guess</div><ul>'+S.rules.map((t)=>'<li style="margin:6px 0">'+IC.esc(t)+'</li>').join('')+'</ul></div></div>';
+  }
   h+='<div class="sec"><div class="kick">Subject by subject</div><h2>Where your marks came from</h2><div class="card"><table class="t"><tr><th>Subject</th><th>Score</th><th></th><th>Correct</th><th>Wrong</th><th>Partial</th><th>Blank</th><th>Accuracy</th><th>Time</th></tr>'+
     R.subjects.map((s)=>{const att=s.correct+s.wrong+s.partial;return '<tr><td><b>'+IC.esc(s.subject)+'</b></td><td>'+Math.round(s.score*100)/100+' / '+s.max+'</td><td style="width:22%"><div class="bar"><i style="width:'+Math.max(0,pct(s.score,s.max))+'%"></i></div></td><td>'+s.correct+'</td><td>'+s.wrong+'</td><td>'+s.partial+'</td><td>'+s.skipped+'</td><td>'+pct(s.correct,att)+'%</td><td>'+mm(s.time)+'</td></tr>';}).join('')+'</table></div></div>';
   const D=R.difficulty||{}; h+='<div class="grid g3">'+['easy','medium','hard'].filter((k)=>D[k]).map((k)=>'<div class="card"><div class="lab">'+k+' questions</div><div class="stat">'+D[k].correct+' / '+D[k].n+' correct</div><div class="bar" style="margin-top:8px"><i style="width:'+pct(D[k].correct,D[k].n)+'%"></i></div><p class="muted" style="margin:8px 0 0;font-size:14px">'+D[k].wrong+' wrong, '+D[k].skipped+' blank</p></div>').join('')+'</div>';
@@ -55,6 +99,20 @@ function draw(){
     weak.map((c)=>'<tr><td>'+IC.esc(c.chapter)+'</td><td>'+IC.esc(c.subject)+'</td><td>'+c.n+'</td><td>'+c.correct+'</td><td>'+c.wrong+'</td><td>'+c.skipped+'</td><td><div class="bar"><i style="width:'+Math.max(0,pct(c.score,c.max))+'%;background:'+(c.score/c.max>=.75?C.ok:c.score/c.max>=.4?C.part:C.bad)+'"></i></div></td></tr>').join('')+'</table></div></div>';
   h+='<div class="sec"><div class="kick">Every question</div><h2>Answers, solutions and shortcuts</h2><div class="filters noprint" id="flt"></div><div id="qs"></div></div>';
   $('out').innerHTML=h; filters(); list();
+}
+// spider chart: axes [{label,value 0-100}], optional comparison set with the same order
+function radar(ax,cmp){
+  const n=ax.length; if(n<3) return '';
+  const S=380,c=S/2,r=120, P=(k,v)=>{const a=-Math.PI/2+2*Math.PI*k/n;return [c+Math.cos(a)*r*v/100,c+Math.sin(a)*r*v/100];};
+  let g='';
+  [25,50,75,100].forEach((lv)=>{g+='<polygon points="'+ax.map((_,k)=>P(k,lv).join(',')).join(' ')+'" fill="'+(lv===100?'#f7f7f5':'none')+'" stroke="#e2e2df" stroke-width="1"/>';});
+  ax.forEach((_,k)=>{const p=P(k,100);g+='<line x1="'+c+'" y1="'+c+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#e2e2df"/>';});
+  if(cmp){const m={};cmp.forEach((x)=>m[x.key||x.label]=x.value);g+='<polygon points="'+ax.map((a,k)=>P(k,Math.max(2,m[a.key||a.label]||0)).join(',')).join(' ')+'" fill="rgba(69,116,244,.12)" stroke="#4574F4" stroke-width="2" stroke-dasharray="5 4"/>';}
+  g+='<polygon points="'+ax.map((a,k)=>P(k,Math.max(2,a.value)).join(',')).join(' ')+'" fill="rgba(32,187,76,.22)" stroke="#20BB4C" stroke-width="2.5"/>';
+  ax.forEach((a,k)=>{const p=P(k,Math.max(2,a.value));g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#20BB4C"/>';
+    const q=P(k,128),anc=Math.abs(q[0]-c)<8?'middle':q[0]>c?'start':'end';
+    g+='<text x="'+q[0]+'" y="'+(q[1]+4)+'" text-anchor="'+anc+'">'+IC.esc(a.label)+' <tspan font-weight="700" fill="#1a0000">'+a.value+'</tspan></text>';});
+  return '<svg viewBox="-40 0 '+(S+80)+' '+S+'" role="img" aria-label="Spider chart">'+g+'</svg>';
 }
 function filters(){
   const subs=[...new Set(R.items.map((i)=>i.subject))];
@@ -77,6 +135,7 @@ function card(i){
    (i.para?'<div class="box sol">'+IC.md(i.para)+'</div>':'')+'<div>'+IC.md(i.q)+'</div>'+o+
    '<div class="box sol"><b class="t">Step-by-step solution</b>'+IC.md(i.solution)+'</div>'+
    (i.shortcut?'<div class="box sc"><b class="t">Shortcut</b>'+IC.md(i.shortcut)+'</div>':'')+
+   (Array.isArray(i.methods)&&i.methods.length?'<div class="box me2"><b class="t">Other ways to solve it</b>'+i.methods.map((m)=>'<div class="m"><b>'+IC.esc(m.label||'Method')+'</b>'+IC.md(m.text||'')+'</div>').join('')+'</div>':'')+
    (i.mistake?'<div class="box mi"><b class="t">The trap most students fall into</b>'+IC.md(i.mistake)+'</div>':'')+
    (i.concept?'<p class="muted" style="font-size:13px;margin:8px 0 0">Concept tested: '+IC.esc(i.concept)+'</p>':'')+'</div>';
 }

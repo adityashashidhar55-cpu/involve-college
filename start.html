@@ -49,7 +49,7 @@ function papersReady(ex, m){
   return (x.pattern.papers||[]).map((p)=>{ const need=p.sections.reduce((a,s)=>a+s.parts.reduce((b,pt)=>b+pt.count,0),0); const r=CAT.ready.find((r)=>r.exam_id===ex&&Number(r.mock)===m&&r.paper===p.id); return {p,need,have:r?Number(r.verified):0}; });
 }
 function fill(){
-  const ex=$('exam').value; const mocks=[...new Set(CAT.ready.filter((r)=>r.exam_id===ex).map((r)=>Number(r.mock)))].sort();
+  const ex=$('exam').value; const mocks=[...new Set(CAT.ready.filter((r)=>r.exam_id===ex).map((r)=>Number(r.mock)))].sort((a,b)=>a-b);
   $('mock').innerHTML = mocks.map((m)=>'<option value="'+m+'">Full mock '+m+'</option>').join(''); fillP();
 }
 function fillP(){
