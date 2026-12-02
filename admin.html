@@ -1,28 +1,8 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coordinator dashboard | Involve College</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/college.css"><script src="assets/college.js"></script></head>
-<body><div class="wrap">
-<div class="nav"><a class="logo" href="index.html"><i>IC</i>Involve College</a><nav><a href="exams.html">Exams &amp; syllabus</a></nav></div>
-<div class="kick">College coordinators</div><h1>Results dashboard</h1>
-<div class="card" id="login" style="max-width:520px"><label>College code</label><input id="code"><label>Coordinator key</label><input id="key" type="password"><p><button class="btn green" id="go">Open dashboard</button></p><div class="err" id="err"></div></div>
-<div id="out"></div>
-</div>
-<script>
-(function(){
-const $=(id)=>document.getElementById(id); let D=null;
-$('go').onclick=async()=>{ $('err').textContent=''; try{ D=await IC.api('admin',{code:$('code').value.trim().toUpperCase(),admin_key:$('key').value.trim()}); }catch(e){ $('err').textContent='Code or key not recognised.'; return; } $('login').style.display='none'; draw(); };
-function draw(){
-  const done=D.attempts.filter((a)=>a.submitted_at);
-  const groups={}; done.forEach((a)=>{const k=a.exam_id+' | mock '+a.mock+' | '+a.paper;(groups[k]=groups[k]||[]).push(a);});
-  let h='<div class="grid g4" style="margin:14px 0"><div class="card"><div class="kick">Students</div><h2>'+new Set(D.attempts.map((a)=>a.roll)).size+'</h2></div><div class="card"><div class="kick">Papers finished</div><h2>'+done.length+'</h2></div><div class="card"><div class="kick">In progress</div><h2>'+(D.attempts.length-done.length)+'</h2></div></div>';
-  h+='<p><button class="btn" id="csv">Download spreadsheet (CSV)</button></p>';
-  Object.keys(groups).forEach((k)=>{ const g=groups[k].sort((a,b)=>b.total-a.total); const avg=g.reduce((s,a)=>s+Number(a.total),0)/g.length;
-    h+='<div class="card" style="margin:12px 0"><h3>'+IC.esc(k)+'</h3><p class="muted">'+g.length+' students &middot; average '+avg.toFixed(1)+' / '+g[0].max+' &middot; top '+g[0].total+'</p><table class="t"><tr><th>Rank</th><th>Roll</th><th>Name</th><th>Score</th><th>Accuracy</th><th>Finished</th><th></th></tr>'+
-    g.map((a,i)=>'<tr><td>'+(i+1)+'</td><td>'+IC.esc(a.roll)+'</td><td>'+IC.esc(a.name||'')+'</td><td><b>'+a.total+'</b> / '+a.max+'</td><td>'+a.accuracy+'%</td><td>'+new Date(a.submitted_at).toLocaleString()+'</td><td><a href="report.html?a='+a.id+'&c='+encodeURIComponent($('code').value.trim().toUpperCase())+'">Report</a></td></tr>').join('')+'</table></div>'; });
-  $('out').innerHTML=h;
-  $('csv').onclick=()=>{ const rows=[['exam','mock','paper','roll','name','score','max','accuracy','started','finished']].concat(D.attempts.map((a)=>[a.exam_id,a.mock,a.paper,a.roll,a.name||'',a.total??'',a.max??'',a.accuracy??'',a.started_at,a.submitted_at||''])); const csv=rows.map((r)=>r.map((x)=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n'); const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); const l=document.createElement('a'); l.href=u; l.download='involve-college-results.csv'; l.click(); };
-}
-})();
-</script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Involve College | Real exam mocks for 11th and 12th standard students</title>
+<meta name="description" content="Involve College has moved to involveresume.com/college.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://involveresume.com/college/admin.html">
+<meta http-equiv="refresh" content="0;url=https://involveresume.com/college/admin.html">
+<script>location.replace('https://involveresume.com/college/admin.html'+location.search+location.hash);</script>
+</head><body style="font-family:sans-serif;padding:40px">Involve College has moved. <a href="https://involveresume.com/college/admin.html">Continue to involveresume.com/college</a>.</body></html>
